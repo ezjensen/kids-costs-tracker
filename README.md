@@ -62,7 +62,7 @@ The repo includes `wrangler.jsonc`, which serves `dist/` as static assets with S
 3. **Build variables** (Settings → Build → Variables and secrets). These are baked in at build time:
    - `VITE_SUPABASE_URL` = `https://espdwcusavzaouxgzxmn.supabase.co`
    - `VITE_SUPABASE_PUBLISHABLE_KEY` = `sb_publishable_NpFAnZrcL-A9pCwM4vZ67g_S31sEE5b`
-   - Node version comes from `.nvmrc` / `.node-version` (22.12.0). Don't set `NODE_VERSION`; if you do, use a full version like `22.12.0`.
+   - Node version comes from `.nvmrc` / `.node-version` (22.24.0). Don't set `NODE_VERSION`; if you do, use a full version like `22.24.0`.
 4. `public/_headers` sets basic security and cache headers. Don't add a `_redirects` SPA rule; `wrangler.jsonc` handles that.
 5. **Supabase Auth redirect URLs** (required for magic links / email confirmation):
    Supabase dashboard → PTO Tracker → **Authentication → URL Configuration → Redirect URLs** → add
