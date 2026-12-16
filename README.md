@@ -4,7 +4,7 @@ A small web app for tracking shared kids' expenses between co-parents and who ow
 It grew out of the original `Kids Cost Tracker.xlsx` (Child · Date · Item · Cost · Each · Eric Paid · Lauren Paid,
 plus an "Outstanding Due" box and a pivot by year and child).
 
-- **Frontend:** React + TypeScript + Vite, built to static files for **Cloudflare Pages**.
+- **Frontend:** React + TypeScript + Vite, built to static files and served by **Cloudflare** (Workers static assets).
 - **Backend:** the shared Supabase project **PTO Tracker** (`espdwcusavzaouxgzxmn`). Every database object
   this app owns is prefixed **`kct_`**; nothing else in that project is touched.
 
@@ -50,22 +50,26 @@ npm run dev                  # http://localhost:5173
 npm run build                # type-check + build to dist/
 ```
 
-## Deploy to Cloudflare Pages
+## Deploy to Cloudflare (Workers static assets)
 
-1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git** → pick `ezjensen/kids-costs-tracker`.
+The repo includes `wrangler.jsonc`, which serves `dist/` as static assets with SPA fallback
+(`not_found_handling: single-page-application`). No Worker code is involved.
+
+1. Cloudflare dashboard → **Workers & Pages → Create → Import a repository** → `ezjensen/kids-costs-tracker`.
 2. Build settings:
-   - Framework preset: **Vite** (or None)
    - Build command: `npm run build`
-   - Build output directory: `dist`
-3. Environment variables (Production and Preview):
+   - Deploy command: `npx wrangler deploy`
+3. **Build variables** (Settings → Build → Variables and secrets). These are baked in at build time:
    - `VITE_SUPABASE_URL` = `https://espdwcusavzaouxgzxmn.supabase.co`
    - `VITE_SUPABASE_PUBLISHABLE_KEY` = `sb_publishable_NpFAnZrcL-A9pCwM4vZ67g_S31sEE5b`
    - Node version comes from `.nvmrc` / `.node-version` (22.12.0). Don't set `NODE_VERSION`; if you do, use a full version like `22.12.0`.
-4. Deploy. `public/_redirects` gives SPA fallback and `public/_headers` sets basic security and cache headers.
+4. `public/_headers` sets basic security and cache headers. Don't add a `_redirects` SPA rule; `wrangler.jsonc` handles that.
 5. **Supabase Auth redirect URLs** (required for magic links / email confirmation):
    Supabase dashboard → PTO Tracker → **Authentication → URL Configuration → Redirect URLs** → add
-   `https://<your-project>.pages.dev/**` (and your custom domain, if any, plus `http://localhost:5173/**` for dev).
+   `https://kids-costs-tracker.<your-subdomain>.workers.dev/**` (and any custom domain, plus `http://localhost:5173/**` for dev).
    Leave **Site URL** alone, since the PTO Tracker app shares it.
+
+You can also deploy from your machine with `npx wrangler login` then `npm run deploy`.
 
 ## First run
 
