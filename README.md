@@ -18,7 +18,7 @@ plus an "Outstanding Due" box and a pivot by year and child).
 - **Settle up:** running balance per parent, suggested payment, and a log of reimbursements between parents.
 - **Settings:** parents and default split, children (archive when no longer needed), categories,
   invite a co-parent by email, and **import the original .xlsx** (auto-maps "Name Paid" columns and guesses categories).
-- Sign in with a magic link or email + password (Supabase Auth). Data is private to each tracker's members via RLS.
+- Sign in with Google, a magic link, or email + password (Supabase Auth; Google is already enabled on the shared project). Data is private to each tracker's members via RLS.
 
 ## Data model (Supabase, `public` schema)
 
