@@ -60,7 +60,7 @@ npm run build                # type-check + build to dist/
 3. Environment variables (Production and Preview):
    - `VITE_SUPABASE_URL` = `https://espdwcusavzaouxgzxmn.supabase.co`
    - `VITE_SUPABASE_PUBLISHABLE_KEY` = `sb_publishable_NpFAnZrcL-A9pCwM4vZ67g_S31sEE5b`
-   - `NODE_VERSION` = `22` (also pinned in `.nvmrc`)
+   - Node version comes from `.nvmrc` / `.node-version` (22.12.0). Don't set `NODE_VERSION`; if you do, use a full version like `22.12.0`.
 4. Deploy. `public/_redirects` gives SPA fallback and `public/_headers` sets basic security and cache headers.
 5. **Supabase Auth redirect URLs** (required for magic links / email confirmation):
    Supabase dashboard → PTO Tracker → **Authentication → URL Configuration → Redirect URLs** → add
