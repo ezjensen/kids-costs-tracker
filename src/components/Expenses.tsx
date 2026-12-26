@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
-import type { Expense, HouseholdData } from '../lib/types';
+import type { Expense, HouseholdData, Recurring } from '../lib/types';
 import { expenseDiff } from '../lib/balances';
 import { fmtDate, money, yearOf } from '../lib/format';
+import { frequencyLabel, hasEnded } from '../lib/recurring';
 import ExpenseForm from './ExpenseForm';
 
 export default function Expenses({ data, reload }: { data: HouseholdData; reload: () => Promise<void> }) {
@@ -13,6 +14,10 @@ export default function Expenses({ data, reload }: { data: HouseholdData; reload
   const [year, setYear] = useState('all');
   const [cat, setCat] = useState('all');
   const [editing, setEditing] = useState<Expense | 'new' | null>(null);
+  const [editingRecurring, setEditingRecurring] = useState<Recurring | null>(null);
+  const [view, setView] = useState<'all' | 'recurring'>('all');
+  const recurring = household.track_recurring ? data.recurring : [];
+  const showRecurring = household.track_recurring && view === 'recurring';
 
   const years = useMemo(() => [...new Set(expenses.map((e) => yearOf(e.expense_date)))].sort().reverse(), [expenses]);
   const childName = (id: string | null) => (id ? children.find((c) => c.id === id)?.name ?? 'Unknown' : 'Shared');
@@ -36,6 +41,12 @@ export default function Expenses({ data, reload }: { data: HouseholdData; reload
     return <span className="badge warn" title={owed ? `${owes.p.name} owes ${owed.p.name}` : 'Not fully paid'}>{owes.p.name} owes {money(-owes.d)}</span>;
   }
 
+  function schedule(r: Recurring) {
+    if (hasEnded(r)) return <span className="badge gray">Ended</span>;
+    if (r.paused) return <span className="badge warn">Paused</span>;
+    return fmtDate(r.next_date);
+  }
+
   function exportCsv() {
     const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
     const head = ['Child', 'Date', 'Item', 'Category', ...(showExpected ? ['Expected'] : []), showExpected ? 'Actual' : 'Cost', ...parents.map((p) => `${p.name} Paid`), 'Notes'];
@@ -55,12 +66,39 @@ export default function Expenses({ data, reload }: { data: HouseholdData; reload
       <div className="row between" style={{ marginBottom: '1rem' }}>
         <h1 style={{ fontSize: '1.4rem', margin: 0 }}>Expenses</h1>
         <div className="row">
-          <button onClick={exportCsv} disabled={!rows.length}>Export CSV</button>
+          {!showRecurring && <button onClick={exportCsv} disabled={!rows.length}>Export CSV</button>}
           <button className="primary" onClick={() => setEditing('new')}>+ Add expense</button>
         </div>
       </div>
 
-      <div className="card">
+      {household.track_recurring && (
+        <div className="row" style={{ marginBottom: '1rem' }}>
+          <button className={`tab ${showRecurring ? '' : 'active'}`} aria-pressed={!showRecurring} onClick={() => setView('all')}>All expenses</button>
+          <button className={`tab ${showRecurring ? 'active' : ''}`} aria-pressed={showRecurring} onClick={() => setView('recurring')}>Recurring ({recurring.length})</button>
+        </div>
+      )}
+
+      {showRecurring && (
+        <div className="card table-wrap">
+          {recurring.length === 0 ? <div className="empty">Nothing repeats yet. Add an expense and tick "Recurring expense".</div> : (
+            <table>
+              <thead><tr><th>Item</th><th className="num">Amount</th><th>Repeats</th><th>Next</th></tr></thead>
+              <tbody>
+                {recurring.map((r) => (
+                  <tr key={r.id} className="clickable" onClick={() => setEditingRecurring(r)}>
+                    <td>{r.item}<div><span className={`badge ${r.child_id ? '' : 'gray'}`}>{childName(r.child_id)}</span></div>{r.notes && <div className="muted small">{r.notes}</div>}</td>
+                    <td className="num">{r.pending ? <span className="muted">{money(r.expected_cost ?? 0)} expected</span> : money(r.cost)}</td>
+                    <td className="small">{frequencyLabel(r.frequency)}{r.end_date && !hasEnded(r) && <div className="muted">until {fmtDate(r.end_date)}</div>}</td>
+                    <td className="small" style={{ whiteSpace: 'nowrap' }}>{schedule(r)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {!showRecurring && <><div className="card">
         <div className="filters">
           <input placeholder="Search items…" value={q} onChange={(e) => setQ(e.target.value)} />
           <select value={child} onChange={(e) => setChild(e.target.value)}>
@@ -90,7 +128,7 @@ export default function Expenses({ data, reload }: { data: HouseholdData; reload
                 <tr key={e.id} className="clickable" onClick={() => setEditing(e)}>
                   <td className="small" style={{ whiteSpace: 'nowrap' }}>{fmtDate(e.expense_date)}</td>
                   <td><span className={`badge ${e.child_id ? '' : 'gray'}`}>{childName(e.child_id)}</span></td>
-                  <td>{e.item}{e.notes && <div className="muted small">{e.notes}</div>}</td>
+                  <td>{e.item}{recurring.some((r) => r.id === e.recurring_id) && <span className="muted" title="Recurring" aria-label="Recurring"> ↻</span>}{e.notes && <div className="muted small">{e.notes}</div>}</td>
                   <td className="small muted">{catName(e.category_id)}</td>
                   {showExpected && <td className="num">{e.expected_cost == null ? '—' : money(e.expected_cost)}</td>}
                   <td className="num">{e.pending ? '—' : money(e.cost)}</td>
@@ -105,9 +143,12 @@ export default function Expenses({ data, reload }: { data: HouseholdData; reload
             </tr></tfoot>
           </table>
         )}
-      </div>
+      </div></>}
 
+      {editingRecurring && <ExpenseForm key={editingRecurring.id} data={data} expense={null} recurring={editingRecurring}
+        onClose={() => setEditingRecurring(null)} onSaved={async () => { setEditingRecurring(null); await reload(); }} />}
       {editing && <ExpenseForm data={data} expense={editing === 'new' ? null : editing}
+        onEditRecurring={(r) => { setEditing(null); setEditingRecurring(r); }}
         onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await reload(); }} />}
     </>
   );

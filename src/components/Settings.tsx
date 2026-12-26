@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { HouseholdData, Invite } from '../lib/types';
 import { supabase } from '../lib/supabase';
+import { today } from '../lib/format';
 import ImportDialog from './ImportDialog';
 
 type Props = { data: HouseholdData; reload: () => Promise<void>; refreshHouseholds: () => Promise<void>; userId: string; onNewHousehold: () => void };
@@ -60,6 +61,13 @@ export default function Settings({ data, reload, refreshHouseholds, userId, onNe
               onChange={(e) => { const on = e.target.checked; run(() => supabase.from('kct_households').update({ track_expected: on }).eq('id', household.id), 'Saved.').then((o) => { if (o) refreshHouseholds(); }); }} />
             <span>Track expected and actual amounts
               <span className="muted small" style={{ display: 'block' }}>Adds an expected amount to each expense. You can save an expense before you know the actual amount.{!isOwner && ' Only owners can change this.'}</span>
+            </span>
+          </label>
+          <label className="check" style={{ marginTop: '1rem' }}>
+            <input type="checkbox" checked={household.track_recurring} disabled={!isOwner}
+              onChange={(e) => { const on = e.target.checked; run(() => supabase.rpc('kct_set_track_recurring', { hh: household.id, p_on: on, p_today: today() }), 'Saved.').then((o) => { if (o) refreshHouseholds(); }); }} />
+            <span>Allow recurring expenses
+              <span className="muted small" style={{ display: 'block' }}>Lets you mark an expense as recurring, so it's added again on each due date. Turning this off stops new ones and keeps the expenses already added.{!isOwner && ' Only owners can change this.'}</span>
             </span>
           </label>
           <div className="row" style={{ marginTop: '1rem' }}>
