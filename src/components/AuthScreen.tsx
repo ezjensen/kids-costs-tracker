@@ -42,7 +42,7 @@ export default function AuthScreen() {
   return (
     <div className="center-page">
       <form className="card auth-card" onSubmit={submit}>
-        <div className="brand" style={{ marginBottom: '1rem' }}><span className="logo">$</span><h1 style={{ margin: 0, fontSize: '1.3rem' }}>Kids Costs Tracker</h1></div>
+        <div className="brand" style={{ marginBottom: '1rem' }}><img className="logo" src="/favicon.svg" alt="" /><h1 style={{ margin: 0, fontSize: '1.3rem' }}>Kids Costs Tracker</h1></div>
         <p className="muted small">Track shared kids' expenses and who owes what.</p>
         {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
         <button type="button" className="google-btn" onClick={google} disabled={busy}>

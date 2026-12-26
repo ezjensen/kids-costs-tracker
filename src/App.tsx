@@ -75,7 +75,7 @@ export default function App() {
     <>
       <header className="topbar">
         <div className="topbar-inner">
-          <div className="brand"><span className="logo">$</span><span>Kids Costs</span></div>
+          <div className="brand"><img className="logo" src="/favicon.svg" alt="" /><span>Kids Costs</span></div>
           <nav className="tabs">
             {TABS.map((t) => (
               <button key={t} className={`tab ${tab === t ? 'active' : ''}`} onClick={() => go(t)}>{TAB_LABELS[t]}</button>
