@@ -15,6 +15,8 @@ plus an "Outstanding Due" box and a pivot by year and child).
 - **Expenses:** add / edit / delete, filter by child, year, category and text, CSV export. Each expense is for one
   child or *Shared* (the spreadsheet's "Both"). Split % per parent (default 50/50, editable per expense) and the
   amount each parent actually paid, with quick-fill buttons ("Each paid their share", "Eric paid all").
+- **Expected and actual amounts (optional):** turn on in Settings to add an expected amount to each expense. The actual
+  amount can stay blank until it's known; until then the expense is *Pending* and doesn't count toward spending or balances.
 - **Settle up:** running balance per parent, suggested payment, and a log of reimbursements between parents.
 - **Settings:** parents and default split, children (archive when no longer needed), categories,
   invite a co-parent by email, and **import the original .xlsx** (auto-maps "Name Paid" columns and guesses categories).
@@ -24,13 +26,13 @@ plus an "Outstanding Due" box and a pivot by year and child).
 
 | Object | Purpose |
 | --- | --- |
-| `kct_households` | A tracker (one per family) |
+| `kct_households` | A tracker (one per family); `track_expected` turns on expected amounts |
 | `kct_members` | Which auth users can access a tracker (`owner` / `member`) |
 | `kct_invites` | Pending email invites; accepted automatically on sign-in |
 | `kct_parents` | Parents who share costs (name, default share %) |
 | `kct_children` | Children |
 | `kct_categories` | Expense categories (seeded per tracker) |
-| `kct_expenses` | One row per expense; `child_id` null = shared |
+| `kct_expenses` | One row per expense; `child_id` null = shared; `cost` is the actual amount, null while only `expected_cost` is known |
 | `kct_expense_splits` | Per expense × parent: `share_pct` and `paid` |
 | `kct_settlements` | Reimbursements between parents |
 | `kct_parent_balances` (view) | Per parent owed / paid / net (security invoker) |
@@ -62,7 +64,8 @@ The repo includes `wrangler.jsonc`, which serves `dist/` as static assets with S
 3. **Build variables** (Settings → Build → Variables and secrets). These are baked in at build time:
    - `VITE_SUPABASE_URL` = `https://espdwcusavzaouxgzxmn.supabase.co`
    - `VITE_SUPABASE_PUBLISHABLE_KEY` = `sb_publishable_NpFAnZrcL-A9pCwM4vZ67g_S31sEE5b`
-   - Node version comes from `.nvmrc` / `.node-version` (22.24.0). Don't set `NODE_VERSION`; if you do, use a full version like `22.24.0`.
+   - Node version comes from `.nvmrc` / `.node-version` (22.24.0). Don't add a `NODE_VERSION` build variable: it overrides those files,
+     and a wrong value fails every build with "error occurred while installing tools or dependencies".
 4. `public/_headers` sets basic security and cache headers. Don't add a `_redirects` SPA rule; `wrangler.jsonc` handles that.
 5. **Supabase Auth redirect URLs** (required for magic links / email confirmation):
    Supabase dashboard → PTO Tracker → **Authentication → URL Configuration → Redirect URLs** → add

@@ -5,7 +5,7 @@ export async function listHouseholds(userId: string): Promise<{ household: House
   await supabase.rpc('kct_accept_invites');
   const { data, error } = await supabase
     .from('kct_members')
-    .select('role, kct_households(id, name, created_by)')
+    .select('role, kct_households(*)')
     .eq('user_id', userId);
   if (error) throw error;
   return (data ?? [])
@@ -29,7 +29,10 @@ export async function loadHousehold(household: Household, role: Member['role']):
     parents: parents.data ?? [],
     children: children.data ?? [],
     categories: categories.data ?? [],
-    expenses: (expenses.data ?? []).map((e: any) => ({ ...e, cost: Number(e.cost) })),
+    expenses: (expenses.data ?? []).map((e: any) => ({
+      ...e, cost: Number(e.cost ?? 0), pending: e.cost == null,
+      expected_cost: e.expected_cost == null ? null : Number(e.expected_cost),
+    })),
     settlements: (settlements.data ?? []).map((s: any) => ({ ...s, amount: Number(s.amount) })),
   };
 }
@@ -37,7 +40,9 @@ export async function loadHousehold(household: Household, role: Member['role']):
 export type SplitInput = { parent_id: string; share_pct: number; paid: number };
 export type ExpenseInput = {
   id?: string; household_id: string; child_id: string | null; category_id: string | null;
-  expense_date: string | null; item: string; cost: number; notes: string | null;
+  expense_date: string | null; item: string; notes: string | null;
+  cost: number | null; // null = actual amount not known yet
+  expected_cost?: number | null; // leave out to keep the stored value
 };
 
 export async function saveExpense(e: ExpenseInput, splits: SplitInput[]): Promise<string> {

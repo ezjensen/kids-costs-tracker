@@ -55,6 +55,13 @@ export default function Settings({ data, reload, refreshHouseholds, userId, onNe
             {isOwner && <button onClick={() => run(() => supabase.from('kct_households').update({ name: hhName.trim() }).eq('id', household.id), 'Saved.').then(refreshHouseholds)}
               disabled={!hhName.trim() || hhName === household.name}>Save</button>}
           </div>
+          <label className="check" style={{ marginTop: '1rem' }}>
+            <input type="checkbox" checked={household.track_expected} disabled={!isOwner}
+              onChange={(e) => { const on = e.target.checked; run(() => supabase.from('kct_households').update({ track_expected: on }).eq('id', household.id), 'Saved.').then((o) => { if (o) refreshHouseholds(); }); }} />
+            <span>Track expected and actual amounts
+              <span className="muted small" style={{ display: 'block' }}>Adds an expected amount to each expense. You can save an expense before you know the actual amount.{!isOwner && ' Only owners can change this.'}</span>
+            </span>
+          </label>
           <div className="row" style={{ marginTop: '1rem' }}>
             <button className="primary" onClick={() => setImporting(true)}>Import spreadsheet…</button>
             <button onClick={onNewHousehold}>New tracker</button>
