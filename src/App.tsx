@@ -52,8 +52,9 @@ export default function App() {
     const entry = households?.find((h) => h.household.id === current);
     if (!entry) { setData(null); return; }
     try {
-      setData(await loadHousehold(entry.household, entry.role));
-      setError(null);
+      const loaded = await loadHousehold(entry.household, entry.role);
+      setData(loaded);
+      setError(loaded.warning ?? null);
     } catch (e: any) { setError(e.message ?? String(e)); }
   }, [households, current]);
 
