@@ -5,7 +5,9 @@ import { fmtDate, money, yearOf } from '../lib/format';
 import ExpenseForm from './ExpenseForm';
 
 export default function Expenses({ data, reload }: { data: HouseholdData; reload: () => Promise<void> }) {
-  const { parents, children, categories, expenses } = data;
+  const { parents, children, categories, expenses, household } = data;
+  // Pending expenses only have an expected amount, so keep the column while any exist.
+  const showExpected = household.track_expected || expenses.some((e) => e.pending);
   const [q, setQ] = useState('');
   const [child, setChild] = useState('all');
   const [year, setYear] = useState('all');
@@ -23,9 +25,10 @@ export default function Expenses({ data, reload }: { data: HouseholdData; reload
     (!q || `${e.item} ${e.notes ?? ''}`.toLowerCase().includes(q.toLowerCase())));
 
   const paidOf = (e: Expense, pid: string) => Number(e.kct_expense_splits.find((s) => s.parent_id === pid)?.paid ?? 0);
-  const totals = { cost: rows.reduce((s, e) => s + e.cost, 0), paid: parents.map((p) => rows.reduce((s, e) => s + paidOf(e, p.id), 0)) };
+  const totals = { expected: rows.reduce((s, e) => s + (e.expected_cost ?? 0), 0), cost: rows.reduce((s, e) => s + e.cost, 0), paid: parents.map((p) => rows.reduce((s, e) => s + paidOf(e, p.id), 0)) };
 
   function status(e: Expense) {
+    if (e.pending) return <span className="badge gray" title="Waiting for the actual amount">Pending</span>;
     const diffs = parents.map((p) => ({ p, d: expenseDiff(e, p.id) }));
     const owes = diffs.find((x) => x.d < -0.005);
     const owed = diffs.find((x) => x.d > 0.005);
@@ -35,8 +38,9 @@ export default function Expenses({ data, reload }: { data: HouseholdData; reload
 
   function exportCsv() {
     const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-    const head = ['Child', 'Date', 'Item', 'Category', 'Cost', ...parents.map((p) => `${p.name} Paid`), 'Notes'];
-    const lines = rows.map((e) => [childName(e.child_id), e.expense_date ?? '', e.item, catName(e.category_id), e.cost.toFixed(2),
+    const head = ['Child', 'Date', 'Item', 'Category', ...(showExpected ? ['Expected'] : []), showExpected ? 'Actual' : 'Cost', ...parents.map((p) => `${p.name} Paid`), 'Notes'];
+    const lines = rows.map((e) => [childName(e.child_id), e.expense_date ?? '', e.item, catName(e.category_id),
+      ...(showExpected ? [e.expected_cost?.toFixed(2) ?? ''] : []), e.pending ? '' : e.cost.toFixed(2),
       ...parents.map((p) => paidOf(e, p.id).toFixed(2)), e.notes ?? ''].map(esc).join(','));
     const blob = new Blob([[head.map(esc).join(','), ...lines].join('\n')], { type: 'text/csv' });
     const a = document.createElement('a');
@@ -78,7 +82,7 @@ export default function Expenses({ data, reload }: { data: HouseholdData; reload
         {rows.length === 0 ? <div className="empty">No expenses match.</div> : (
           <table>
             <thead><tr>
-              <th>Date</th><th>Child</th><th>Item</th><th>Category</th><th className="num">Cost</th>
+              <th>Date</th><th>Child</th><th>Item</th><th>Category</th>{showExpected && <th className="num">Expected</th>}<th className="num">{showExpected ? 'Actual' : 'Cost'}</th>
               {parents.map((p) => <th key={p.id} className="num">{p.name} paid</th>)}<th>Status</th>
             </tr></thead>
             <tbody>
@@ -88,14 +92,15 @@ export default function Expenses({ data, reload }: { data: HouseholdData; reload
                   <td><span className={`badge ${e.child_id ? '' : 'gray'}`}>{childName(e.child_id)}</span></td>
                   <td>{e.item}{e.notes && <div className="muted small">{e.notes}</div>}</td>
                   <td className="small muted">{catName(e.category_id)}</td>
-                  <td className="num">{money(e.cost)}</td>
+                  {showExpected && <td className="num">{e.expected_cost == null ? '—' : money(e.expected_cost)}</td>}
+                  <td className="num">{e.pending ? '—' : money(e.cost)}</td>
                   {parents.map((p) => <td key={p.id} className="num">{money(paidOf(e, p.id))}</td>)}
                   <td>{status(e)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot><tr>
-              <td colSpan={4}>Total ({rows.length})</td><td className="num">{money(totals.cost)}</td>
+              <td colSpan={4}>Total ({rows.length})</td>{showExpected && <td className="num">{money(totals.expected)}</td>}<td className="num">{money(totals.cost)}</td>
               {totals.paid.map((v, i) => <td key={i} className="num">{money(v)}</td>)}<td />
             </tr></tfoot>
           </table>

@@ -15,6 +15,8 @@ plus an "Outstanding Due" box and a pivot by year and child).
 - **Expenses:** add / edit / delete, filter by child, year, category and text, CSV export. Each expense is for one
   child or *Shared* (the spreadsheet's "Both"). Split % per parent (default 50/50, editable per expense) and the
   amount each parent actually paid, with quick-fill buttons ("Each paid their share", "Eric paid all").
+- **Expected and actual amounts (optional):** turn on in Settings to add an expected amount to each expense. The actual
+  amount can stay blank until it's known; until then the expense is *Pending* and doesn't count toward spending or balances.
 - **Settle up:** running balance per parent, suggested payment, and a log of reimbursements between parents.
 - **Settings:** parents and default split, children (archive when no longer needed), categories,
   invite a co-parent by email, and **import the original .xlsx** (auto-maps "Name Paid" columns and guesses categories).
@@ -24,13 +26,13 @@ plus an "Outstanding Due" box and a pivot by year and child).
 
 | Object | Purpose |
 | --- | --- |
-| `kct_households` | A tracker (one per family) |
+| `kct_households` | A tracker (one per family); `track_expected` turns on expected amounts |
 | `kct_members` | Which auth users can access a tracker (`owner` / `member`) |
 | `kct_invites` | Pending email invites; accepted automatically on sign-in |
 | `kct_parents` | Parents who share costs (name, default share %) |
 | `kct_children` | Children |
 | `kct_categories` | Expense categories (seeded per tracker) |
-| `kct_expenses` | One row per expense; `child_id` null = shared |
+| `kct_expenses` | One row per expense; `child_id` null = shared; `cost` is the actual amount, null while only `expected_cost` is known |
 | `kct_expense_splits` | Per expense × parent: `share_pct` and `paid` |
 | `kct_settlements` | Reimbursements between parents |
 | `kct_parent_balances` (view) | Per parent owed / paid / net (security invoker) |

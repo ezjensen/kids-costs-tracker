@@ -107,7 +107,7 @@ export default function Dashboard({ data, onNavigate }: Props) {
                   <td className="muted small" style={{ width: 110 }}>{fmtDate(e.expense_date)}</td>
                   <td>{e.item}</td>
                   <td><span className={`badge ${e.child_id ? '' : 'gray'}`}>{childName(e.child_id)}</span></td>
-                  <td className="num">{money(e.cost)}</td>
+                  <td className="num">{e.pending ? <span className="muted">{money(e.expected_cost ?? 0)} expected</span> : money(e.cost)}</td>
                 </tr>
               ))}
             </tbody>
